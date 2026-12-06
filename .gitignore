@@ -4,3 +4,4 @@ target/
 .DS_Store
 docs/
 PROJECT_NOTES.md
+data/
