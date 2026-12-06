@@ -81,16 +81,18 @@ public class BookingService {
         return bookingRepository.findByUserUsernameAndStatus(username, BookingStatus.CONFIRMED);
     }
 
+    @Transactional(readOnly = true)
+    public Booking getConfirmedBooking(Integer bookingId, String requesterUsername) {
+        Booking booking = loadAuthorizedBooking(bookingId, requesterUsername);
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new ConflictException("Booking " + bookingId + " is cancelled");
+        }
+        return booking;
+    }
+
     @Transactional
     public void cancel(Integer bookingId, String requesterUsername) {
-        Booking booking = bookingRepository.findByIdWithDetails(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking " + bookingId + " not found"));
-        User requester = userRepository.findByUsername(requesterUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("User " + requesterUsername + " not found"));
-        boolean owner = booking.getUser().getUsername().equals(requesterUsername);
-        if (!owner && requester.getRole() != Role.ADMIN) {
-            throw new ForbiddenException("Booking " + bookingId + " belongs to another user");
-        }
+        Booking booking = loadAuthorizedBooking(bookingId, requesterUsername);
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new ConflictException("Booking " + bookingId + " is already cancelled");
         }
@@ -103,5 +105,17 @@ public class BookingService {
             eventRepository.save(event);
         }
         log.info("Booking {} cancelled by {}", bookingId, requesterUsername);
+    }
+
+    private Booking loadAuthorizedBooking(Integer bookingId, String requesterUsername) {
+        Booking booking = bookingRepository.findByIdWithDetails(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking " + bookingId + " not found"));
+        User requester = userRepository.findByUsername(requesterUsername)
+                .orElseThrow(() -> new ResourceNotFoundException("User " + requesterUsername + " not found"));
+        boolean owner = booking.getUser().getUsername().equals(requesterUsername);
+        if (!owner && requester.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("Booking " + bookingId + " belongs to another user");
+        }
+        return booking;
     }
 }
