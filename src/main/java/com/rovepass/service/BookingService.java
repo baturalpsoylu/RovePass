@@ -4,7 +4,6 @@ import com.rovepass.domain.Booking;
 import com.rovepass.domain.BookingStatus;
 import com.rovepass.domain.Event;
 import com.rovepass.domain.EventStatus;
-import com.rovepass.domain.Role;
 import com.rovepass.domain.Ticket;
 import com.rovepass.domain.User;
 import com.rovepass.exception.ConflictException;
@@ -82,8 +81,8 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public Booking getConfirmedBooking(Integer bookingId, String requesterUsername) {
-        Booking booking = loadAuthorizedBooking(bookingId, requesterUsername);
+    public Booking getConfirmedBooking(Integer bookingId, String requesterUsername, boolean admin) {
+        Booking booking = loadAuthorizedBooking(bookingId, requesterUsername, admin);
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new ConflictException("Booking " + bookingId + " is cancelled");
         }
@@ -91,8 +90,8 @@ public class BookingService {
     }
 
     @Transactional
-    public void cancel(Integer bookingId, String requesterUsername) {
-        Booking booking = loadAuthorizedBooking(bookingId, requesterUsername);
+    public void cancel(Integer bookingId, String requesterUsername, boolean admin) {
+        Booking booking = loadAuthorizedBooking(bookingId, requesterUsername, admin);
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new ConflictException("Booking " + bookingId + " is already cancelled");
         }
@@ -107,13 +106,11 @@ public class BookingService {
         log.info("Booking {} cancelled by {}", bookingId, requesterUsername);
     }
 
-    private Booking loadAuthorizedBooking(Integer bookingId, String requesterUsername) {
+    private Booking loadAuthorizedBooking(Integer bookingId, String requesterUsername, boolean admin) {
         Booking booking = bookingRepository.findByIdWithDetails(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking " + bookingId + " not found"));
-        User requester = userRepository.findByUsername(requesterUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("User " + requesterUsername + " not found"));
         boolean owner = booking.getUser().getUsername().equals(requesterUsername);
-        if (!owner && requester.getRole() != Role.ADMIN) {
+        if (!owner && !admin) {
             throw new ForbiddenException("Booking " + bookingId + " belongs to another user");
         }
         return booking;

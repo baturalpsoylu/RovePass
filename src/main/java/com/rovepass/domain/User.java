@@ -1,5 +1,6 @@
 package com.rovepass.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,6 +33,9 @@ public class User {
     private Integer id;
     @Column(name = "username", nullable = false, unique = true)
     private String username;
+    @JsonIgnore
+    @Column(name = "password", nullable = false)
+    private String password;
     @Column(name = "email")
     private String email;
     @Enumerated(EnumType.STRING)
