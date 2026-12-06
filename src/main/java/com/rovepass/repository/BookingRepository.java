@@ -25,4 +25,7 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             "left join fetch t.event " +
             "where b.id = :id")
     Optional<Booking> findByIdWithDetails(@Param("id") Integer id);
+
+    @Query("select count(b) from Booking b where b.ticket.event.id = :eventId")
+    long countByEventId(@Param("eventId") Integer eventId);
 }
