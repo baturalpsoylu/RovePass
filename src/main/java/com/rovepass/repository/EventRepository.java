@@ -16,16 +16,16 @@ public interface EventRepository extends JpaRepository<Event, Integer> {
 
     @Query(value = "select e from Event e join fetch e.venue v " +
             "where e.startTime > :now " +
-            "and (:city is null or v.city = :city) " +
-            "and (:fromDate is null or e.startTime >= :fromDate) " +
-            "and (:toDate is null or e.startTime <= :toDate) " +
-            "and (:maxPrice is null or e.ticketPrice <= :maxPrice)",
+            "and (cast(:city as string) is null or v.city = :city) " +
+            "and (cast(:fromDate as timestamp) is null or e.startTime >= :fromDate) " +
+            "and (cast(:toDate as timestamp) is null or e.startTime <= :toDate) " +
+            "and (cast(:maxPrice as double) is null or e.ticketPrice <= :maxPrice)",
             countQuery = "select count(e) from Event e join e.venue v " +
                     "where e.startTime > :now " +
-                    "and (:city is null or v.city = :city) " +
-                    "and (:fromDate is null or e.startTime >= :fromDate) " +
-                    "and (:toDate is null or e.startTime <= :toDate) " +
-                    "and (:maxPrice is null or e.ticketPrice <= :maxPrice)")
+                    "and (cast(:city as string) is null or v.city = :city) " +
+                    "and (cast(:fromDate as timestamp) is null or e.startTime >= :fromDate) " +
+                    "and (cast(:toDate as timestamp) is null or e.startTime <= :toDate) " +
+                    "and (cast(:maxPrice as double) is null or e.ticketPrice <= :maxPrice)")
     Page<Event> searchUpcoming(@Param("now") Date now,
                                @Param("city") String city,
                                @Param("fromDate") Date fromDate,

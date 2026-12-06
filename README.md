@@ -9,41 +9,49 @@ RovePass is an event and ticket booking REST API built for the university course
 - Spring Web (MVC), Spring Data JPA (Hibernate), Lombok
 - Spring Security (HTTP Basic, stateless, BCrypt)
 - Flyway migrations
-- File-based H2 database (`./data/rovepass`)
+- PostgreSQL 16 (Docker Compose), Flyway migrations with vendor-specific seed data
 - springdoc-openapi 3.2.0 (OpenAPI 3 + Swagger UI)
-- JUnit 5 and MockMvc integration tests on an in-memory H2
+- JUnit 5 and MockMvc integration tests on an in-memory H2 (`test` profile)
 
 ## Running locally
 
-JDK 21 is required. If another JDK is the default, point `JAVA_HOME` at a JDK 21 first:
+Requirements: JDK 21, Maven 3.9+ (the project has no Maven wrapper) and Docker.
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 ```
 
-The commands below assume `mvn` (Maven 3.9+) is on your `PATH`; the project has no Maven wrapper.
+Start PostgreSQL (host port 55000, database `postgres`, user `postgres`, password `postgres`, the same values as the course setup):
 
-Start the application (listens on http://localhost:8080):
+```bash
+docker compose up -d
+```
+
+If the course `lab4` Postgres container is already running on port 55000, skip this step and use it as it is.
+
+Start the application (listens on http://localhost:8080). Flyway creates the schema and the seed data on the first start:
 
 ```bash
 mvn spring-boot:run
 ```
 
-Run the tests (they use an in-memory H2 through the `test` profile and do not touch `./data`):
+The connection can be overridden with `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
+
+Run the tests (they use an in-memory H2 through the `test` profile and do not need Docker):
 
 ```bash
 mvn test
 ```
 
-Reset the database. Stop the app, delete the H2 files, and start again; Flyway recreates the schema and the seed data:
+Reset the database. Stop the app, remove the compose volume, and start again; Flyway recreates the schema and the seed data:
 
 ```bash
-rm -rf ./data/rovepass*
+docker compose down -v
 ```
 
 ## Seed accounts
 
-Created by `V2__seed_data.sql`, with BCrypt-hashed passwords.
+Created by the `V2__seed_data.sql` migration, with BCrypt-hashed passwords.
 
 | Username | Password   | Role  |
 |----------|------------|-------|
@@ -56,7 +64,7 @@ The seed also contains 3 venues and 5 upcoming events with matching tickets.
 ### Role rules
 
 - Public (no login): `GET /events`, `GET /events/{id}`, `GET /venues/{id}`, OpenAPI and Swagger UI.
-- `ADMIN` only: `POST`, `PUT` and `DELETE` on `/events` and `/venues`.
+- `ADMIN` only: `POST` and `DELETE` on `/events`, and `POST`, `PUT` and `DELETE` on `/venues`.
 - Any logged-in user: everything under `/bookings` and `GET /auth/me`.
 - A `USER` can book and list only for their own `{username}` and can cancel or fetch the receipt only of their own bookings. `ADMIN` can act on any user's bookings.
 - Every route not listed is denied.
@@ -158,7 +166,7 @@ classDiagram
     Booking --> BookingStatus
 ```
 
-Tables (`V1__create_tables.sql`): `users`, `venue`, `event`, `ticket`, `booking`. Foreign keys: `event.venue_id`, `ticket.event_id`, `booking.user_id`, `booking.ticket_id` (unique, so a seat can be held by one booking only). `ticket` also has a unique `(event_id, seat_number)`.
+Migrations: `db/migration/common/V1__create_tables.sql` is shared; `V2__seed_data.sql` exists in `db/migration/postgresql` (used at runtime) and `db/migration/h2` (used by the tests) because date arithmetic and number series differ between the two databases. Tables (`V1__create_tables.sql`): `users`, `venue`, `event`, `ticket`, `booking`. Foreign keys: `event.venue_id`, `ticket.event_id`, `booking.user_id`, `booking.ticket_id` (unique, so a seat can be held by one booking only). `ticket` also has a unique `(event_id, seat_number)`.
 
 ## AI usage
 

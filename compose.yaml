@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: rovepass-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "55000:5432"
+    volumes:
+      - rovepass-pgdata:/var/lib/postgresql/data
+
+volumes:
+  rovepass-pgdata:

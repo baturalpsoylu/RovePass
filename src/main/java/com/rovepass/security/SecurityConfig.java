@@ -34,7 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/events", "/events/{id}", "/venues/{id}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/events", "/venues").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/events/**", "/venues/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/venues/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/events/**", "/venues/**").hasRole("ADMIN")
                         .requestMatchers("/bookings/**", "/auth/me").authenticated()
                         .anyRequest().denyAll());
