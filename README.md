@@ -9,7 +9,7 @@ RovePass is an event and ticket booking REST API built for the university course
 - Spring Web (MVC), Spring Data JPA (Hibernate), Lombok
 - Spring Security (HTTP Basic, stateless, BCrypt)
 - Flyway migrations
-- PostgreSQL 16 (Docker Compose), Flyway migrations with vendor-specific seed data
+- PostgreSQL 17 (Docker Compose), Flyway migrations with vendor-specific seed data
 - springdoc-openapi 3.2.0 (OpenAPI 3 + Swagger UI)
 - JUnit 5 and MockMvc integration tests on an in-memory H2 (`test` profile)
 
@@ -30,7 +30,7 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-- PostgreSQL listens on port 55000 (database `postgres`, user `postgres`, password `postgres`, the course setup). If the course `lab4` Postgres container is already running on port 55000, skip `docker compose up -d` and use it as it is.
+- PostgreSQL listens on port 55000 (database `postgres`, user `postgres`, password `postgres`, the course setup). Stop the course `lab4` Postgres container first if it is running, because it uses the same port 55000 and its database may already contain other Flyway history.
 - The API listens on http://localhost:8080. Flyway creates the schema and the seed data on the first start.
 - Swagger UI: http://localhost:8080/swagger-ui/index.html
 - The connection can be overridden with `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
@@ -55,11 +55,12 @@ The seed also contains 3 venues and 5 upcoming events with matching tickets.
 
 ### Role rules
 
-- Public (no login): `GET /events`, `GET /events/{id}`, `GET /venues/{id}`, OpenAPI and Swagger UI.
+- Public (no login): `GET /events`, `GET /events/{id}`, `GET /venues/{id}`, OpenAPI and Swagger UI. The read-only catalog is public by design; bookings and every write need a login.
 - `ADMIN` only: `POST` and `DELETE` on `/events`, and `POST`, `PUT` and `DELETE` on `/venues`.
 - Any logged-in user: everything under `/bookings` and `GET /auth/me`.
 - A `USER` can book and list only for their own `{username}` and can cancel or fetch the receipt only of their own bookings. `ADMIN` can act on any user's bookings.
 - Every route not listed is denied.
+- CORS allows the Angular dev server at `http://localhost:4200`.
 
 ## Endpoints
 
@@ -162,4 +163,9 @@ Migrations: `db/migration/common/V1__create_tables.sql` is shared; `V2__seed_dat
 
 ## AI usage
 
-This project was built with AI assistance. Claude Code (Anthropic's CLI coding agent, running Claude models) was used as the main tool to scaffold and write the entities, repositories, services, controllers, security configuration, Flyway migrations, tests and this README. I worked with it step by step in the order domain, repositories, services, controllers, security, tests, and reviewed the code at each step against the course materials and the project specification, compiling, running and testing after each stage. Design decisions (domain rules, security rules, error handling) were checked and approved by me before moving on.
+This project was built with AI assistance from two Anthropic tools, used for different jobs.
+
+- **Claude Code** (Anthropic's CLI coding agent, running Claude models) was the coding agent. It wrote the entities, repositories, services, controllers, security configuration, Flyway migrations, tests and this README, and it ran Maven, the application and `curl` checks against PostgreSQL.
+- **Claude web chat** was used as a chat assistant, not as a coding agent. I used it to draft the initial domain model and repositories, to check the code against the November specification and the course requirements, and for a final static audit of the project.
+
+My workflow was step by step: domain, repositories, services, controllers, security, tests. I did not manually verify every file after every edit. Instead I relied on Maven test runs (`./mvnw test`), live checks against PostgreSQL with `curl`, and reviewing the diffs before deciding what to commit and push. Design decisions (domain rules, security rules, error handling) were approved by me before moving on.
