@@ -1,15 +1,19 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: rovepass-postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
     ports:
-      - "55000:5432"
+      - "${DB_PORT:-55432}:5432"
     volumes:
       - rovepass-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
 volumes:
   rovepass-pgdata:

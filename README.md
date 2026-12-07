@@ -15,7 +15,7 @@ RovePass is an event and ticket booking REST API built for the university course
 
 ## Running locally
 
-Requirements: **Java 21** (`java -version` must report 21; set `JAVA_HOME` to a JDK 21 if needed) and Docker. Maven is not needed, the project ships the Maven wrapper (`./mvnw`, or `mvnw.cmd` on Windows).
+Requirements: **Java 21** (`java -version` must report 21; set `JAVA_HOME` to a JDK 21 if needed, otherwise the build fails with a `release version 21 not supported` style error) and a running Docker. Maven is not needed, the project ships the Maven wrapper (`./mvnw`, or `mvnw.cmd` on Windows).
 
 Run the tests (in-memory H2 through the `test` profile, no Docker needed):
 
@@ -26,12 +26,12 @@ Run the tests (in-memory H2 through the `test` profile, no Docker needed):
 Run the application on PostgreSQL:
 
 ```bash
-docker compose up -d
+docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
-- PostgreSQL listens on port 55000 (database `postgres`, user `postgres`, password `postgres`, the course setup). Stop the course `lab4` Postgres container first if it is running, because it uses the same port 55000 and its database may already contain other Flyway history.
-- The API listens on http://localhost:8080. Flyway creates the schema and the seed data on the first start.
+- PostgreSQL listens on port **55432** (database `postgres`, user `postgres`, password `postgres`). This port was chosen so it does not collide with the course `lab4` container on 55000. To use another port, set `DB_PORT` for both commands, for example `export DB_PORT=55433`.
+- The API listens on http://localhost:8080. If that port is busy, start it with `SERVER_PORT=8081 ./mvnw spring-boot:run`. Flyway creates the schema and the seed data on the first start.
 - Swagger UI: http://localhost:8080/swagger-ui/index.html
 - The connection can be overridden with `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
 
