@@ -15,35 +15,27 @@ RovePass is an event and ticket booking REST API built for the university course
 
 ## Running locally
 
-Requirements: JDK 21, Maven 3.9+ (the project has no Maven wrapper) and Docker.
+Requirements: **Java 21** (`java -version` must report 21; set `JAVA_HOME` to a JDK 21 if needed) and Docker. Maven is not needed, the project ships the Maven wrapper (`./mvnw`, or `mvnw.cmd` on Windows).
+
+Run the tests (in-memory H2 through the `test` profile, no Docker needed):
 
 ```bash
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+./mvnw test
 ```
 
-Start PostgreSQL (host port 55000, database `postgres`, user `postgres`, password `postgres`, the same values as the course setup):
+Run the application on PostgreSQL:
 
 ```bash
 docker compose up -d
+./mvnw spring-boot:run
 ```
 
-If the course `lab4` Postgres container is already running on port 55000, skip this step and use it as it is.
+- PostgreSQL listens on port 55000 (database `postgres`, user `postgres`, password `postgres`, the course setup). If the course `lab4` Postgres container is already running on port 55000, skip `docker compose up -d` and use it as it is.
+- The API listens on http://localhost:8080. Flyway creates the schema and the seed data on the first start.
+- Swagger UI: http://localhost:8080/swagger-ui/index.html
+- The connection can be overridden with `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
 
-Start the application (listens on http://localhost:8080). Flyway creates the schema and the seed data on the first start:
-
-```bash
-mvn spring-boot:run
-```
-
-The connection can be overridden with `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
-
-Run the tests (they use an in-memory H2 through the `test` profile and do not need Docker):
-
-```bash
-mvn test
-```
-
-Reset the database. Stop the app, remove the compose volume, and start again; Flyway recreates the schema and the seed data:
+Reset the database (stop the app first); this deletes the compose volume, and Flyway recreates everything on the next start:
 
 ```bash
 docker compose down -v
@@ -98,7 +90,7 @@ Example:
 
 ```bash
 curl "http://localhost:8080/events?limit=3&sort=ticketPrice&direction=desc"
-curl -u alice:user123 -X POST http://localhost:8080/bookings/1/alice
+curl -u alice:user123 -X POST http://localhost:8080/bookings/1/alice -H 'Content-Type: application/json' -d '{"quantity":1}'
 curl -u alice:user123 http://localhost:8080/auth/me
 ```
 

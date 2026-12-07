@@ -5,3 +5,6 @@ target/
 docs/
 PROJECT_NOTES.md
 data/
+*.log
+Thumbs.db
+.vscode/

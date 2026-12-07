@@ -1,4 +1,7 @@
 spring:
+  web:
+    error:
+      include-stacktrace: never
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:55000/postgres}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
